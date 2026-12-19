@@ -61,6 +61,72 @@ class IOCTests(unittest.TestCase):
         self.assertEqual(enrich("192.0.2.10", dataset)["status"], "match")
         self.assertEqual(enrich("192.0.2.11", dataset)["status"], "unknown")
 
+    def test_ipv6_normalization(self):
+        # Expanded, uppercase, and compressed spellings are one indicator.
+        self.assertEqual(
+            normalize("2001:0DB8:0000:0000:0000:0000:0000:0001"),
+            ("ip", "2001:db8::1"),
+        )
+        self.assertEqual(normalize(" 2001:DB8::1 "), ("ip", "2001:db8::1"))
+        self.assertEqual(normalize("::ffff:192.0.2.1"), ("ip", "::ffff:c000:201"))
+
+    def test_mixed_case_domains(self):
+        self.assertEqual(
+            normalize("Sub-Domain.EXAMPLE-Site.example."),
+            ("domain", "sub-domain.example-site.example"),
+        )
+        self.assertEqual(
+            normalize("XN--NXASMQ6B.EXAMPLE"),
+            ("domain", "xn--nxasmq6b.example"),
+        )
+
+    def test_multiple_matching_records(self):
+        records = [
+            {"indicator": "2001:0db8:0000:0000:0000:0000:0000:0001", "id": 1},
+            {"indicator": "2001:db8::2", "id": 2},
+            {"indicator": "2001:DB8::1", "id": 3},
+        ]
+        result = enrich("2001:db8::1", records)
+        self.assertEqual(result["indicator"], "2001:db8::1")
+        self.assertEqual(result["type"], "ip")
+        self.assertEqual(result["status"], "match")
+        self.assertEqual([match["id"] for match in result["matches"]], [1, 3])
+
+        domain_records = [
+            {"indicator": "example.example", "id": 1},
+            {"indicator": "Example.Example.", "id": 2},
+            {"indicator": "other.example", "id": 3},
+        ]
+        result = enrich("EXAMPLE.example.", domain_records)
+        self.assertEqual([match["id"] for match in result["matches"]], [1, 2])
+
+    def test_malformed_inputs(self):
+        malformed = [
+            "",
+            "   ",
+            None,
+            123,
+            "999.0.2.1",
+            "192.0.2",
+            "192.0.02.1",
+            "2001:db8:::1",
+            "2001:db8::g",
+            "example.com..",
+            "-bad.example",
+            "bad-.example",
+            "a..example",
+            "bad_domain.example",
+            "a" * 64 + ".example",
+            "a." * 130 + "example",
+            "g" * 64,
+            "a" * 63,
+            "https://example.com/path",
+        ]
+        for value in malformed:
+            with self.subTest(value=value):
+                with self.assertRaises(ValueError):
+                    normalize(value)
+
     def test_invalid_inputs(self):
         with self.assertRaises(ValueError):
             normalize("https://example.com/path")

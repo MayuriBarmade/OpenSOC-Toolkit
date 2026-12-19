@@ -13,7 +13,7 @@ def normalize(value):
         pass
     if re.fullmatch(r"[a-f0-9]{32}|[a-f0-9]{40}|[a-f0-9]{64}", value):
         return {32: "md5", 40: "sha1", 64: "sha256"}[len(value)], value
-    value = value.rstrip(".")
+    value = value.removesuffix(".")
     if len(value) <= 253 and re.fullmatch(
         r"(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+"
         r"[a-z](?:[a-z0-9-]{0,61}[a-z0-9])?", value
