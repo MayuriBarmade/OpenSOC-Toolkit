@@ -1,0 +1,18 @@
+title: Windows Failed Logon
+id: d041812d-b95d-4d53-9a77-0081cc9740cc
+status: experimental
+description: Identifies a single Windows failed logon for correlation and triage.
+logsource:
+  product: windows
+  service: security
+detection:
+  selection:
+    EventID: 4625
+  condition: selection
+falsepositives:
+  - Incorrect passwords
+  - Expired credentials
+level: low
+tags:
+  - attack.credential_access
+  - attack.t1110

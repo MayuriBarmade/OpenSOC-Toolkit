@@ -1,0 +1,2 @@
+OPENSOC_TRAINING_MARKER
+A harmless sample for local YARA rule testing.

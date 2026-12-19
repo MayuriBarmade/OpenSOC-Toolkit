@@ -1,0 +1,28 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "opensoc-toolkit"
+version = "0.1.0"
+description = "Offline defensive investigation and learning toolkit for SOC analysts"
+readme = "README.md"
+requires-python = ">=3.10"
+license = "MIT"
+license-files = ["LICENSE"]
+authors = [{name = "Mayuri Barmade"}]
+dependencies = []
+classifiers = ["Programming Language :: Python :: 3", "Topic :: Security", "Development Status :: 3 - Alpha"]
+
+[project.optional-dependencies]
+yara = ["yara-python>=4.3,<5"]
+
+[project.scripts]
+opensoc = "opensoc.cli:main"
+
+[project.urls]
+Repository = "https://github.com/MayuriBarmade/OpenSOC-Toolkit"
+Issues = "https://github.com/MayuriBarmade/OpenSOC-Toolkit/issues"
+
+[tool.setuptools]
+packages = ["opensoc"]

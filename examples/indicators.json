@@ -1,0 +1,5 @@
+[
+  {"indicator":"192.0.2.10","label":"training-only auth anomaly","source":"synthetic lab"},
+  {"indicator":"suspicious.example","label":"training-only domain","source":"synthetic lab"},
+  {"indicator":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","label":"training-only hash","source":"synthetic lab"}
+]
