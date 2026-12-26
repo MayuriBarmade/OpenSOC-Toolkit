@@ -67,6 +67,81 @@ class IOCTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             enrich("example.com", {})
 
+    def test_ipv6_expanded_and_uppercase_forms(self):
+        expanded = "2001:0DB8:0000:0000:0000:0000:0000:0001"
+        self.assertEqual(normalize(expanded), ("ip", "2001:db8::1"))
+        self.assertEqual(normalize(" 2001:DB8::1 "), normalize(expanded))
+
+    def test_mixed_case_domain_with_trailing_dot(self):
+        self.assertEqual(
+            normalize("  Alerts.Example.COM. "),
+            ("domain", "alerts.example.com"),
+        )
+        self.assertEqual(
+            normalize("SOC-Lab.Example"),
+            ("domain", "soc-lab.example"),
+        )
+
+    def test_hash_case_normalization(self):
+        self.assertEqual(normalize("A" * 32), ("md5", "a" * 32))
+        self.assertEqual(normalize("B" * 40), ("sha1", "b" * 40))
+
+    def test_malformed_inputs(self):
+        malformed = [
+            "",
+            "   ",
+            "not a domain.example",
+            "-bad.example",
+            "bad-.example",
+            "bad_domain.example",
+            "example..com",
+            "999.999.999.999",
+            "2001:db8:::1",
+            "g" * 32,
+            None,
+            123,
+        ]
+        for value in malformed:
+            with self.subTest(value=value):
+                with self.assertRaises(ValueError):
+                    normalize(value)
+
+    def test_multiple_matching_records(self):
+        dataset = [
+            {"id": "expanded-ipv6",
+             "indicator": "2001:0db8:0000:0000:0000:0000:0000:0001"},
+            {"id": "other-ipv6", "indicator": "2001:db8::2"},
+            {"id": "compressed-ipv6", "indicator": "2001:DB8::1"},
+            {"id": "domain", "indicator": "alerts.example.com"},
+        ]
+        result = enrich("2001:db8::1", dataset)
+        self.assertEqual(result["indicator"], "2001:db8::1")
+        self.assertEqual(result["type"], "ip")
+        self.assertEqual(result["status"], "match")
+        self.assertEqual(
+            [record["id"] for record in result["matches"]],
+            ["expanded-ipv6", "compressed-ipv6"],
+        )
+
+    def test_multiple_matching_domain_records(self):
+        dataset = [
+            {"id": "upper", "indicator": "ALERTS.EXAMPLE.COM."},
+            {"id": "lower", "indicator": "alerts.example.com"},
+            {"id": "other", "indicator": "other.example.com"},
+        ]
+        result = enrich("Alerts.Example.Com", dataset)
+        self.assertEqual(result["status"], "match")
+        self.assertEqual(
+            [record["id"] for record in result["matches"]],
+            ["upper", "lower"],
+        )
+
+    def test_malformed_reference_records(self):
+        with self.assertRaises(ValueError):
+            enrich("alerts.example.com", [{"source": "missing-indicator"}])
+        with self.assertRaises(ValueError):
+            enrich("alerts.example.com", [{"indicator": "not a domain.example"}])
+
 
 class LogsTests(unittest.TestCase):
     def test_lab_and_order(self):
